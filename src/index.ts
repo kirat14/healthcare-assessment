@@ -50,7 +50,7 @@ async function fetchWithRetry(url: string, retries = 3): Promise<ApiResponse> {
             // If rate limited (429), wait longer and retry
             if (response.status === 429) {
                 console.log(`Rate limited. Waiting before retry ${attempt}/${retries}...`);
-                await sleep(2000); // Wait 2 seconds
+                await sleep(10000); // Wait 2 seconds
                 continue;
             }
 
@@ -79,24 +79,53 @@ async function fetchWithRetry(url: string, retries = 3): Promise<ApiResponse> {
     throw new Error('Max retries reached');
 }
 
+// Fetch all patients from all pages
+async function fetchAllPatients(): Promise<Patient[]> {
+    const allPatients: Patient[] = [];
+    let currentPage = 1;
+    let hasNext = true;
+
+    console.log('Starting to fetch all patients...\n');
+
+    while (hasNext) {
+        const url = `${BASE_URL}/patients?page=${currentPage}&limit=5`;
+        console.log(`Fetching page ${currentPage}...`);
+
+        const response = await fetchWithRetry(url);
+
+        if (!response.data || !Array.isArray(response.data)) {
+            console.log(`Page ${currentPage}: Invalid data format, skipping...`);
+            console.log('Response:', JSON.stringify(response, null, 2));
+            currentPage++;
+            continue;
+        }
+
+
+        allPatients.push(...response.data);
+
+        console.log(`Page ${currentPage}: ${response.data.length} patients`);
+
+        hasNext = response.pagination.hasNext;
+        currentPage++;
+    }
+
+    console.log(`Fetched all ${allPatients.length} patients from ${currentPage - 1} pages\n`);
+    return allPatients;
+}
+
 // Test function - fetch first page only
 async function testFetch() {
     console.log('Testing API fetch...');
     console.log('API Key:', API_KEY.substring(0, 15) + '...');
 
     try {
-        const url = `${BASE_URL}/patients?page=1&limit=5`;
-        console.log('Fetching:', url);
+        const allPatients = await fetchAllPatients();
 
-        const data = await fetchWithRetry(url);
-
-        console.log('\n Success!');
-        console.log('Patients received:', data.data.length);
-        console.log('Total patients:', data.pagination.total);
-        console.log('Total pages:', data.pagination.totalPages);
-        console.log('\nFirst patient:', data.data[0]);
+        console.log('Sample patients: ');
+        console.log('First Patient: ', allPatients[0]);
+        console.log('Last patient:', allPatients[allPatients.length - 1]);
     } catch (error) {
-        
+        console.log('Error: ', error);
     }
 }
 
