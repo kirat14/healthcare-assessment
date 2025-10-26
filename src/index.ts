@@ -37,6 +37,41 @@ function sleep(ms: number): Promise<void> {
     return new Promise(resolve => setTimeout(resolve, ms));
 }
 
+function calculateBPScore(bloodPressure: string | null): number {
+    if (!bloodPressure || typeof bloodPressure !== 'string') {
+        return 0;
+    }
+
+    const parts = bloodPressure.split('/');
+    if (parts.length !== 2) {
+        return 0;
+    }
+
+    const systolicStr = parts[0];
+    const diastolicStr = parts[1];
+
+    if (!systolicStr || !diastolicStr) {
+        return 0;
+    }
+
+    const systolic = parseInt(systolicStr);
+    const diastolic = parseInt(diastolicStr);
+
+    let BPscore = 0;
+
+    if (systolic >= 140 || diastolic >= 90) {
+        BPscore = 4;
+    } else if ((systolic >= 130 && systolic <= 139) || (diastolic >= 80 && diastolic <= 89)) {
+        BPscore = 3;
+    } else if ((systolic >= 120 && systolic <= 129) && diastolic < 80) {
+        BPscore = 2;
+    } else if (systolic < 120 && diastolic < 80) {
+        BPscore = 1;
+    }
+
+    return BPscore;
+}
+
 // Fetch data from API with retry logic
 async function fetchWithRetry(url: string, retries = 3): Promise<ApiResponse> {
     for (let attempt = 1; attempt <= retries; attempt++) {
@@ -129,4 +164,6 @@ async function testFetch() {
     }
 }
 
-testFetch();
+//testFetch();
+
+console.log(calculateBPScore('150/90'));
