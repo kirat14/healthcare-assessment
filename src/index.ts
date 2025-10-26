@@ -33,11 +33,11 @@ interface ApiResponse {
 }
 
 // Helper function: sleep/delay
-function sleep(ms: number): Promise<void> {
+function _sleep(ms: number): Promise<void> {
     return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-function calculateBPScore(bloodPressure: string | null): number {
+function _calculateBPScore(bloodPressure: string | null): number {
     if (!bloodPressure || typeof bloodPressure !== 'string') {
         return 0;
     }
@@ -72,8 +72,48 @@ function calculateBPScore(bloodPressure: string | null): number {
     return BPscore;
 }
 
+function _calculateTempScore(temperature: string | null): number {
+    if (!temperature || typeof temperature !== 'string') {
+        return 0;
+    }
+    const temp = parseFloat(temperature);
+    if (isNaN(temp)) {
+        return 0;
+    }
+
+    if (temp <= 99.5) {
+        return 1;
+    } else if (temp >= 99.6 && temp <= 100.9) {
+        return 2;
+    } else {
+        return 3;
+    }
+}
+
+function _calculateAgeScore(age: number | string | null): number {
+    if (!age) {
+        return 0;
+    }
+
+    const ageNum = typeof age === 'string' ? parseInt(age) : age;
+
+    if (isNaN(ageNum)) {
+        return 0;
+    }
+
+    if (ageNum < 40) {
+        return 1;
+    } else if (ageNum >= 40 && ageNum <= 65) {
+        return 1;
+    } else if (ageNum > 65) {
+        return 2;
+    }
+
+    return 0;
+}
+
 // Fetch data from API with retry logic
-async function fetchWithRetry(url: string, retries = 3): Promise<ApiResponse> {
+async function _fetchWithRetry(url: string, retries = 3): Promise<ApiResponse> {
     for (let attempt = 1; attempt <= retries; attempt++) {
         try {
             const response = await fetch(url, {
@@ -85,14 +125,14 @@ async function fetchWithRetry(url: string, retries = 3): Promise<ApiResponse> {
             // If rate limited (429), wait longer and retry
             if (response.status === 429) {
                 console.log(`Rate limited. Waiting before retry ${attempt}/${retries}...`);
-                await sleep(10000); // Wait 2 seconds
+                await _sleep(10000); // Wait 2 seconds
                 continue;
             }
 
             // If server error (500, 503), retry
             if (response.status >= 500) {
                 console.log(`Server error ${response.status}. Retry ${attempt}/${retries}...`);
-                await sleep(1000);
+                await _sleep(1000);
                 continue;
             }
 
@@ -107,7 +147,7 @@ async function fetchWithRetry(url: string, retries = 3): Promise<ApiResponse> {
         } catch (error) {
             console.log(`Attempt ${attempt} failed:`, error);
             if (attempt === retries) throw error;
-            await sleep(1000);
+            await _sleep(1000);
         }
     }
 
@@ -126,7 +166,7 @@ async function fetchAllPatients(): Promise<Patient[]> {
         const url = `${BASE_URL}/patients?page=${currentPage}&limit=5`;
         console.log(`Fetching page ${currentPage}...`);
 
-        const response = await fetchWithRetry(url);
+        const response = await _fetchWithRetry(url);
 
         if (!response.data || !Array.isArray(response.data)) {
             console.log(`Page ${currentPage}: Invalid data format, skipping...`);
@@ -166,4 +206,4 @@ async function testFetch() {
 
 //testFetch();
 
-console.log(calculateBPScore('150/90'));
+console.log(_calculateAgeScore(null));
